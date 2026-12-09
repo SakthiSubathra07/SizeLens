@@ -77,8 +77,22 @@ def recommend(
 
     # Renormalize weights to sum to 1.0 over present measurements only
     raw_total = sum(weight_lookup[m][0] for m in present_measurements)
-    renorm = {m: weight_lookup[m][0] / raw_total for m in present_measurements}
 
+    if raw_total <= 0:
+        return {
+            "best_size": None,
+            "runner_up": None,
+            "scores": {},
+            "confidence": "low",
+            "no_match": True,
+            "breakdown": {},
+        }
+
+    renorm = {
+        m: weight_lookup[m][0] / raw_total
+        for m in present_measurements
+    }
+    
     # ------------------------------------------------------------------
     # 2. Collect all sizes in chart order (preserve insertion order)
     # ------------------------------------------------------------------
@@ -87,6 +101,15 @@ def recommend(
         lbl = row["size_label"]
         if lbl not in seen_labels:
             seen_labels.append(lbl)
+    if not seen_labels:
+        return {
+            "best_size": None,
+            "runner_up": None,
+            "scores": {},
+            "confidence": "low",
+            "no_match": True,
+            "breakdown": {},
+        }
 
     # ------------------------------------------------------------------
     # 3. Build a nested lookup:  size_label -> measurement -> (min, max)
